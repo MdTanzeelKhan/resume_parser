@@ -1,85 +1,96 @@
-# Resume Parser with Use of AI
+# TalentLens – AI Resume Parser
 
-I built this Python project to compare PDF and Word resumes with a job description. Someone might list Python under Skills or mention it only in a project where they built a web app. The parser looks across the whole resume so it can pick up either kind of evidence.
+I built TalentLens to compare PDF and Word resumes with a job description in a browser. Say you’re hiring a data analyst. One applicant lists SQL under Skills. Another mentions writing SQL queries for a weekly sales report. I wanted the parser to look in both places and show what each applicant brings to the role.
 
 [Setup](#setup) · [How to use the parser](#how-to-use-the-parser) · [Reading the results](#reading-the-results) · [Troubleshooting](#troubleshooting)
 
 ## Before you start
 
-You’ll need Python 3.10 or later, an internet connection and a Groq API key. Start with fictional resumes. The script sends the full resume text to Groq for parsing and sends the extracted details, including contact information, again for scoring.
+You’ll need Python 3.11 or later, an internet connection and a [Groq API key](https://console.groq.com/keys). Start with fictional resumes. Even when you run TalentLens locally, it sends the job description and the full text of each selected resume to Groq. It sends the extracted details, including contact information, again for scoring.
 
-This README explains the project. The Python script runs it. The examples below use **main.py** as the script name. If yours has a different name, use that filename in the commands.
+**app.py** runs the Streamlit app. You can change the job description, upload resumes and download reports from your browser.
 
 ## Setup
 
-Download the repository from GitHub using **Code → Download ZIP**, extract it and open a terminal in the folder containing the Python script. If you already have the project on your computer, open that folder directly.
+On GitHub, choose **Code → Download ZIP** and extract the archive. Open a terminal in the folder containing **app.py**. If you already have the project on your computer, open that folder directly.
 
-Create a virtual environment, run only the activation command for your terminal, then install the dependencies.
+If you’re using [uv](https://docs.astral.sh/uv/getting-started/installation/) with the full project, skip the table and set up your key below. Otherwise, create a virtual environment, run the activation command for your terminal and install the dependencies.
 
 | Task | Command |
 | --- | --- |
-| Create the environment | python -m venv .venv |
-| Activate in Windows PowerShell | .\.venv\Scripts\Activate.ps1 |
-| Activate in Windows Command Prompt | .venv\Scripts\activate.bat |
-| Activate in Bash or Zsh on macOS or Linux | source .venv/bin/activate |
-| Install the dependencies | python -m pip install groq python-dotenv "pydantic>=2,<3" pypdf python-docx |
+| Create the environment | `python -m venv .venv` |
+| Activate in Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
+| Activate in Windows Command Prompt | `.venv\Scripts\activate.bat` |
+| Activate in Bash or Zsh on macOS or Linux | `source .venv/bin/activate` |
+| Install the dependencies | `python -m pip install streamlit groq python-dotenv "pydantic>=2,<3" pypdf "python-docx>=1.2.0"` |
 
-Create a plain text file named **.env** beside main.py. Save the following line in it, replacing the placeholder with your own key.
+Create a plain text file named **.env** beside **app.py**. Save the following line in it, replacing the placeholder with your own key. You can skip this step if you’ve already set the **GROQ_API_KEY** environment variable.
 
 **GROQ_API_KEY=your_groq_api_key_here**
 
-Keep your key and resumes out of GitHub. Add .env, .venv/, \_\_pycache\_\_/ and resumes/ on separate lines in .gitignore. Check that Git isn’t already tracking those files before you commit.
+Keep credentials, resumes and reports out of GitHub. Add `.env`, `.venv/`, `.streamlit/secrets.toml`, `resumes/`, `talentlens_candidates.csv` and `talentlens_report.json` on separate lines in `.gitignore`. Check which files Git is tracking before you commit.
+
+<details>
+<summary><strong>Deploying TalentLens on Streamlit Community Cloud</strong></summary>
+
+1. Push **app.py**, **README.md**, **pyproject.toml**, **uv.lock**, **.python-version**, **src/** and **.gitignore** to GitHub. Include **.streamlit/config.toml** to keep the theme.
+2. Open [Streamlit Community Cloud](https://share.streamlit.io/), select **Create app** and choose your repository and branch. Enter **app.py** as the file path if it’s at the repository root.
+3. Under **Advanced settings**, choose Python 3.11. In **Secrets**, enter `GROQ_API_KEY = "your_groq_api_key_here"` with your own key.
+4. Save and deploy. Check [who can access the app](https://docs.streamlit.io/deploy/streamlit-community-cloud/share-your-app) before sharing the link. Anyone who runs an analysis uses your Groq API quota.
+
+</details>
 
 ## How to use the parser
 
-1. **Choose a job description.** For a first run, keep the Amazon SDE-I example in main.py. To use a different role, find **job_description** and replace only the text between the triple quotation marks. Save the script.
-2. **Add your resumes.** Create a folder named **resumes** beside main.py. Place text-based PDF or DOCX files directly inside it. The script skips subfolders. One file is enough to test the parser. Use at least four to see two separate groups.
-3. **Run the script.** In the terminal, type **python main.py** and press Enter. Keep the terminal open while the script prints each filename and score.
-4. **Review the results.** Once all files have been processed, scroll to the two summary groups. Copy any results you want to keep because the script doesn’t save a report.
+1. **Start the app.** In your terminal, run `python -m streamlit run app.py --server.address 127.0.0.1`. If you’re using uv with **pyproject.toml** and **uv.lock**, run `uv run --locked streamlit run app.py --server.address 127.0.0.1` instead. Keep the terminal open and visit [http://127.0.0.1:8501](http://127.0.0.1:8501) or the address Streamlit prints.
+2. **Choose a job description.** Keep the sample Software Development Engineer role for a first run or paste your own posting under **Define the role**.
+3. **Add your resumes.** Upload one or more PDF or DOCX files. The app also selects supported files in the **resumes** folder beside **app.py** by default. Clear the folder checkbox to analyze only your uploads.
+4. **Compare the candidates.** Check the file count and click **Analyze resumes**. When the results appear, expand a candidate’s name to review their work history, skills and match assessment.
 
-For another run, change the job description or replace the files in resumes, then run **python main.py** again. If you’ve opened a new terminal, activate the virtual environment first. Each run processes every supported file in the folder again.
+For another run, change the job description or the files and click **Analyze resumes** again. Each run processes every selected file, so download any results you want to keep first. Press **Ctrl+C** in the terminal to stop the app.
 
 ## Reading the results
 
-The first two lines show the minimum experience and education requirements. The sample posting doesn’t specify either, so you may see **None** and **[]**.
+The **Extracted role profile** shows which skills the model considers required or preferred, along with experience and education requirements. Check these against the job posting before you read the scores.
 
-The final summary shows the two highest and two lowest scores. Here’s a fictional example with the individual comments left out.
+Under **Candidate matches**, the app lists resumes from highest to lowest score. For these four fictional applicants to the data analyst role, the summary would show **4** resumes analyzed, **92%** as the highest match and **78%** as the average.
 
-| Group | Name | Score |
+| Rank | Name | Score |
 | --- | --- | ---: |
-| Top two | Asha | 88% |
-| Top two | Ravi | 81% |
-| Lowest two | Maya | 67% |
-| Lowest two | Dev | 54% |
+| 1 | Asha | 92% |
+| 2 | Ravi | 84% |
+| 3 | Maya | 74% |
+| 4 | Dev | 62% |
 
-An 88% score is the model’s estimate of how closely Asha’s resume matches the role. There’s no fixed formula, so the score can change between runs. If a skill appears to be missing, check the original resume and confirm that the job actually requires it.
+Asha’s 92% is the model’s estimate of how closely her resume matches the role. Scores can vary between runs. If the assessment says Ravi lacks SQL, check his projects and work history for evidence the model may have missed.
+
+Choose **Download candidate CSV** for a spreadsheet with names, filenames, scores and assessments. Choose **Download full JSON report** to keep the extracted job requirements and candidate profiles as well.
 
 ## Troubleshooting
 
 | Issue | What to check |
 | --- | --- |
-| ValueError with the message “api error” | Check that .env contains a value for GROQ_API_KEY. |
-| FileNotFoundError | Check that the terminal is open in the folder containing resumes. |
-| Empty candidate lists | Check that PDF or DOCX files are directly inside resumes. |
-| Pydantic validation error | Check the model response for missing fields or unexpected data types. |
-| Same name in both groups | With fewer than four resumes, the highest and lowest groups overlap. |
-| Blank or incomplete resume text | Check whether you can select the text in the PDF. Scans may need optical character recognition first. |
-| Long pauses between files | The script waits twice for five seconds per resume, in addition to the time spent on API requests. |
+| The app says GROQ_API_KEY is missing | Check the spelling and value in **.env**, then restart Streamlit. On Community Cloud, check **Secrets**. |
+| The Analyze resumes button is disabled | Enter a job description and select at least one supported file. |
+| More resumes appear than you uploaded | Clear the folder checkbox. A file selected from the folder and uploaded separately counts twice. |
+| A PDF has no readable text | Try selecting a sentence in the PDF. An image-only scan may need optical character recognition (OCR) first. |
+| A candidate is missing from the results | Look for a warning with the filename below the results. The app continues with the other resumes if one file fails. |
+| Scores still reflect the previous role | Click **Analyze resumes** again after editing the job description. |
 
 ## How the parser works
 
 | Stage | What happens |
 | --- | --- |
-| Configuration | python-dotenv loads the Groq API key from .env. |
-| Job analysis | GPT-OSS 20B identifies skills, responsibilities and qualifications through the Groq API. |
-| Document reading | pypdf reads PDF text. python-docx reads paragraphs and tables in DOCX files. |
-| Resume analysis | The model extracts skills, work history, internships, education, projects and certifications. Pydantic checks the structure of the responses. |
-| Comparison | The model compares each parsed resume with the job description. Python sorts the scores from highest to lowest. |
+| Configuration | The app reads the Groq key from the environment, a local **.env** file or Streamlit secrets. |
+| Job analysis | Groq runs GPT-OSS 20B (`openai/gpt-oss-20b`) to identify skills, responsibilities and qualifications. |
+| Document reading | pypdf extracts text from PDFs. python-docx reads paragraphs and tables in Word documents. |
+| Resume analysis | The model extracts skills, jobs, internships, education, projects and certifications. Pydantic checks the structure of the responses. |
+| Comparison | The model scores each resume from 0 to 100. Python sorts the results from highest to lowest, and Streamlit displays them. |
 
-A run with ten resumes makes 21 model requests before retries. One request analyzes the job, and each resume takes two more requests for parsing and comparison. The built-in pauses add 100 seconds to that run.
+A successful run with ten resumes makes 21 model requests before retries. One request analyzes the job and each resume takes two more requests, one for parsing and one for comparison.
 
 ## Current limitations and future plans
 
-One unreadable file can interrupt the whole batch. I’d like to save results after each resume, flag files that need a second look and add support for scanned PDFs.
+TalentLens can’t read an image-only PDF. I’d like to add support for scanned resumes and remove contact details before sending a profile for scoring.
 
-I’d also like to remove contact details before comparison and make the scores easier to check by using a consistent formula and showing the lines from each resume that support a match.
+The model assigns scores without a fixed formula. I’d like to make each score easier to check by showing which lines in the resume support each match and how much each requirement counts.
